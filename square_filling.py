@@ -1,12 +1,10 @@
 # This script is a pet script that finds recursively squares
 # to fill a square with a circle hole inside.
 #
-# It is written in pure Python.
+# It requires Python 3.11 or newer, and the matplotlib library to create images.
+# Gif animation also requires ImageMagick.
 #
-# It requires matplotlib library to create images.
-# Gif animation also requires convert program from imagemagick
-#
-# Get started by running `python `square_filling.py --help`
+# Get started by running `python square_filling.py --help`
 #
 #       _______________________________________________
 #      |               ,,ggddY""""Ybbgg,,              |
@@ -87,7 +85,6 @@ def main(n=10, radius=1, filter=None):
             res[i].append(s1)
             res[i].append(s2)
         if filter:
-            (radius * filter) ** 2
             res[i] = [s for s in res[i] if ((s[0]-s[2])**2) + ((s[1]-s[3])**2) > (radius * filter) ** 2]
     return res
 
@@ -95,19 +92,12 @@ def main(n=10, radius=1, filter=None):
 def plot_result(res, r=1, outputname='res.png', **kwargs):
     import matplotlib.pyplot as plt
     from matplotlib.patches import Polygon
-    import matplotlib.cm as cm
-    def list_of_colormaps():
-        # http://matplotlib.org/examples/color/colormaps_reference.html
-        import matplotlib.pyplot as plt
-        # Get a list of the colormaps in matplotlib.  Ignore the ones that end with
-        # '_r' because these are simply reversed versions of ones that don't end
-        # with '_r'
-        return sorted(m for m in plt.cm.datad if not m.endswith("_r"))
+
     def plot_square(ax, x1=0, y1=0, x2=1, y2=1):
         ax.plot([x1, x2, x2, x1, x1], [y1, y1, y2, y2, y1], 'k-')
     def patch_square(ax, x1=0, y1=0, x2=1, y2=1, color='k'):
         x, y = [x1, x2, x2, x1, x1], [y1, y1, y2, y2, y1]
-        verts = list(zip(x, y))
+        verts = list(zip(x, y, strict=True))
         poly = Polygon(verts, facecolor=color, edgecolor='0.5')  # linewidth
         #poly = Polygon(verts, facecolor='0.9', edgecolor='0.5')
         ax.add_patch(poly)
@@ -135,7 +125,7 @@ def plot_result(res, r=1, outputname='res.png', **kwargs):
         ax.plot(X, Y, 'k--')
         ax.plot([0, r], [0, 0], 'k-')
         ax.plot([0, 0], [0, r], 'k-')
-    v = cm.get_cmap(colormap)
+    v = plt.get_cmap(colormap)
     for k in res:
         # color = v((k + 1) / (n_levels + 1))
         # color = v((k + 1) / (n_levels + 1)) if k%2==0 else v((n_levels - k - 1) / (n_levels + 1))
@@ -174,7 +164,7 @@ def symmetry(res, r=1):
 
 
 def get_filename(colormap, level):
-    return colormap + 'res_{0:02d}.png'.format(level)
+    return f'{colormap}res_{level:02d}.png'
 
 
 def get_filenames(colormap, levels):
@@ -182,6 +172,7 @@ def get_filenames(colormap, levels):
 
 
 def create_animated_gif(filename='square.gif', **kwargs):
+    import shutil
     import subprocess
     pngs = kwargs.get('pngs', None)
     continuous = kwargs.get('continuous', False)
@@ -190,16 +181,18 @@ def create_animated_gif(filename='square.gif', **kwargs):
         pngs = glob('*.png')
     if continuous:
         pngs += pngs[-2:0:-1]
-    cmd = 'convert -antialias -density 100 -delay 120 '
-    cmd += ' '.join(pngs)
-    cmd += ' ' + filename
-    subprocess.check_output(cmd.split(' '))
+    # ImageMagick 7 provides `magick`, ImageMagick 6 only provides `convert`
+    program = shutil.which('magick') or shutil.which('convert')
+    if program is None:
+        raise RuntimeError('ImageMagick is required to create gif animations')
+    cmd = [program, '-antialias', '-density', '100', '-delay', '120', *pngs, filename]
+    subprocess.check_output(cmd)
 
 
 def save_to_file(args, res):
     if args.output.lower().endswith('.gif'):
         pngs = get_filenames(args.colormap, levels=args.level)
-        for level, png in zip(list(range(args.level + 1)), pngs):
+        for level, png in zip(range(args.level + 1), pngs, strict=True):
             plot_result({k: res[k] for k in range(level)} if level >= 1 else {}, r=args.radius, outputname=png, colormap=args.colormap, n_levels=args.level, symmetry=args.symmetry)
         create_animated_gif(filename=args.output, pngs=pngs, continuous=True)
     else:
@@ -208,7 +201,7 @@ def save_to_file(args, res):
 
 if __name__ == '__main__':
     import argparse
-    parser = argparse.ArgumentParser(description='Create squares in the space between the bottom left quarter of a circle and the surrounding square. The algorithme is recursive: one defines the recursion level.')
+    parser = argparse.ArgumentParser(description='Create squares in the space between the bottom left quarter of a circle and the surrounding square. The algorithm is recursive: one defines the recursion level.')
     pa = parser.add_argument
     pa('-n', '--level', default=6, type=int, help='Number of recursion levels')
     pa('-p', '--plot', action='store_true', help='Boolean used to display result. Require matplotlib')
@@ -216,12 +209,12 @@ if __name__ == '__main__':
     pa('-s', '--symmetry', action='store_true', help='Boolean used to create the 4 quarters')
     pa('-c', '--csv', action='store_true', help='Boolean used to display result as a CSV table')
     pa('-f', '--filter', default=None, type=float, help='Relative tolerance under which squares are not exported. Default will export all squares')
-    pa('-o', '--output', default=None, help='Name of the generated file. If not provided, result will display on screen.')
+    pa('-o', '--output', default=None, help='Name of the generated file. Use --plot to display the result on screen.')
     pa('--colormap', type=str, help='Name of the matplotlib colormap to use.', default='autumn')
     args = parser.parse_args()
     res = main(n=args.level, radius=args.radius, filter=args.filter)
     if args.symmetry:
-        res = symmetry(res)
+        res = symmetry(res, r=args.radius)
     if args.csv:
         print_result(res)
     if args.output:

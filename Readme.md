@@ -3,11 +3,17 @@
 This script is a pet script that finds recursively squares
 to fill a square with a circle hole inside.
 
-It is written in pure Python.
+[![CI](https://github.com/gjacquenot/SquareFilling/actions/workflows/ci.yml/badge.svg)](https://github.com/gjacquenot/SquareFilling/actions/workflows/ci.yml)
 
-It requires matplotlib library to create images.
+It requires Python 3.11 or newer, and the matplotlib library to create images.
 
-Gif animation also requires convert program from imagemagick
+Gif animation also requires [ImageMagick](https://imagemagick.org).
+
+# Installation
+
+    python -m pip install .
+
+# Usage
 
 Get started by running `python square_filling.py --help`.
 
@@ -38,29 +44,25 @@ Get started by running `python square_filling.py --help`.
 
 
     python square_filling.py --help
-    usage: square_filling.py [-h] [-n LEVEL] [-p] [-r RADIUS] [-s] [-c] [-f FILTER]
-                             [-o OUTPUT] [--colormap COLORMAP]
+    usage: square_filling.py [-h] [-n LEVEL] [-p] [-r RADIUS] [-s] [-c]
+                             [-f FILTER] [-o OUTPUT] [--colormap COLORMAP]
 
     Create squares in the space between the bottom left quarter of a circle and
     the surrounding square. The algorithm is recursive: one defines the recursion
     level.
 
-    optional arguments:
-    -h, --help            show this help message and exit
-    -n LEVEL, --level LEVEL
-                            Number of recursion levels
-    -p, --plot            Boolean used to display result. Require matplotlib
-    -r RADIUS, --radius RADIUS
-                            Circle radius
-    -s, --symmetry        Boolean used to create the 4 quarters
-    -c, --csv             Boolean used to display result as a CSV table
-    -f FILTER, --filter FILTER
-                            Relative tolerance under which squares are not
-                            exported. Default will export all squares
-    -o OUTPUT, --output OUTPUT
-                            Name of the generated file. If not provided, result
-                            will display on screen.
-    --colormap COLORMAP   Name of the matplotlib colormap to use.
+    options:
+      -h, --help           show this help message and exit
+      -n, --level LEVEL    Number of recursion levels
+      -p, --plot           Boolean used to display result. Require matplotlib
+      -r, --radius RADIUS  Circle radius
+      -s, --symmetry       Boolean used to create the 4 quarters
+      -c, --csv            Boolean used to display result as a CSV table
+      -f, --filter FILTER  Relative tolerance under which squares are not
+                           exported. Default will export all squares
+      -o, --output OUTPUT  Name of the generated file. Use --plot to display the
+                           result on screen.
+      --colormap COLORMAP  Name of the matplotlib colormap to use.
 
 # Examples
 
@@ -69,3 +71,9 @@ Get started by running `python square_filling.py --help`.
 ![](images/pSet.gif)
 
 ![](images/pSet3.gif)
+
+# Development
+
+    python -m pip install -e ".[dev]"
+    ruff check .
+    pytest

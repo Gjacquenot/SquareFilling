@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "square-filling"
+version = "1.0.0"
+description = "Recursively fill the space between a circle and its surrounding square with squares"
+readme = "Readme.md"
+license = "MIT"
+authors = [{ name = "Guillaume Jacquenot" }]
+requires-python = ">=3.11"
+dependencies = ["matplotlib>=3.8.4"]
+
+[project.optional-dependencies]
+cas = ["sympy"]
+dev = ["pytest", "ruff"]
+
+[tool.setuptools]
+py-modules = ["square_filling"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP", "I"]
+# The script has many long lines; line length is not enforced
+ignore = ["E501"]
